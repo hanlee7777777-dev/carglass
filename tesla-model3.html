@@ -6002,5 +6002,100 @@ Array.prototype.forEach.call(document.querySelectorAll('img.kgEquipImg'),functio
 set();try{new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 document.addEventListener('DOMContentLoaded',set);})();
 </script>
+<style id="kgAskCss">
+#kgAskOv{position:fixed;inset:0;z-index:100000;background:rgba(10,22,44,.55);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-tap-highlight-color:transparent}
+#kgAskOv .kgAskCard{position:relative;width:100%;max-width:420px;background:#fff;border-radius:26px;padding:30px 24px 24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#kgAskOv .kgAskIco{font-size:44px;line-height:1;margin-bottom:12px}
+#kgAskOv .kgAskT{font-size:21px;font-weight:800;color:#1d4fa8;letter-spacing:-.4px;margin:0 0 10px;word-break:keep-all}
+#kgAskOv .kgAskD{font-size:15.5px;line-height:1.6;color:#4a5466;margin:0 0 22px;word-break:keep-all}
+#kgAskOv button{display:block;width:100%;border-radius:16px;padding:15px 12px;font-size:17px;font-weight:800;letter-spacing:-.3px;cursor:pointer;font-family:inherit}
+#kgAskOv .kgAskW{background:#2f6fe0;color:#fff;border:0;box-shadow:0 6px 16px rgba(47,111,224,.35);margin-bottom:12px}
+#kgAskOv .kgAskQ{background:#fff;color:#1d4fa8;border:1.5px solid #9dbcf0}
+#kgAskOv .kgAskX{position:absolute;top:12px;right:12px;width:40px!important;height:40px;padding:0!important;border:0;border-radius:50%!important;background:#f1f4f9;color:#5b6678;font-size:22px!important;font-weight:600!important;line-height:40px;display:flex!important;align-items:center;justify-content:center}
+</style>
+<script id="kgAskJs">
+(function(){
+  var T={
+    ko:{t:'문의 방법을 먼저 선택해 주세요',d:'문의 양식을 작성하거나, “문의 양식 작성없이 바로 상담하기”에 체크한 뒤 버튼을 눌러주세요.',q:'☑ 바로 상담하기로 진행',w:'✍ 문의 양식 작성하기'},
+    en:{t:'Please choose how to inquire',d:'Fill in the inquiry form, or check “Skip the form and request a quick consultation”, then press the button.',q:'☑ Continue with quick consultation',w:'✍ Fill in the inquiry form'},
+    'zh-CN':{t:'请先选择咨询方式',d:'请填写咨询表单,或勾选“无需填写咨询表单,直接请求咨询”后再点击按钮。',q:'☑ 直接咨询',w:'✍ 填写咨询表单'},
+    'zh-TW':{t:'請先選擇諮詢方式',d:'請填寫諮詢表單,或勾選「無需填寫諮詢表單,直接請求諮詢」後再點擊按鈕。',q:'☑ 直接諮詢',w:'✍ 填寫諮詢表單'},
+    vi:{t:'Vui lòng chọn cách liên hệ',d:'Hãy điền mẫu yêu cầu, hoặc chọn “Tư vấn ngay, không cần điền mẫu” rồi nhấn nút.',q:'☑ Tư vấn ngay',w:'✍ Điền mẫu yêu cầu'},
+    th:{t:'กรุณาเลือกวิธีการสอบถามก่อน',d:'กรอกแบบฟอร์ม หรือติ๊ก “ปรึกษาทันทีโดยไม่ต้องกรอกแบบฟอร์ม” แล้วกดปุ่ม',q:'☑ ปรึกษาทันที',w:'✍ กรอกแบบฟอร์ม'},
+    ja:{t:'お問い合わせ方法を選んでください',d:'フォームを入力するか、「フォーム入力なしですぐに相談する」にチェックしてからボタンを押してください。',q:'☑ すぐに相談する',w:'✍ フォームを入力する'}
+  };
+  function v(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+  function filled(s){return v('inqPart'+s)&&v('inqArea'+s)&&v('inqMsg'+s);}
+  function close(){var o=document.getElementById('kgAskOv');if(o)o.remove();}
+  function ask(s,go,wr){
+    close();
+    var L=T[window.__inqLang]||T.ko;
+    var o=document.createElement('div');o.id='kgAskOv';
+    o.innerHTML='<div class="kgAskCard" role="dialog" aria-modal="true"><button type="button" class="kgAskX" aria-label="닫기">✕</button><div class="kgAskIco">💬</div><p class="kgAskT"></p><p class="kgAskD"></p><button type="button" class="kgAskW"></button><button type="button" class="kgAskQ"></button></div>';
+    o.querySelector('.kgAskT').textContent=L.t;o.querySelector('.kgAskD').textContent=L.d;
+    o.querySelector('.kgAskQ').textContent=L.q;o.querySelector('.kgAskW').textContent=L.w;
+    o.addEventListener('click',function(e){if(e.target===o)close();});o.querySelector('.kgAskX').onclick=close;
+    o.querySelector('.kgAskQ').onclick=function(){
+      var cb=document.getElementById('inqQuick'+s);if(cb)cb.checked=true;
+      if(typeof jhSyncQuick==='function')jhSyncQuick(true);
+      close();go();
+    };
+    o.querySelector('.kgAskW').onclick=function(){
+      close();
+      if(wr){wr();return;}
+      focusEmpty(s);
+    };
+    document.body.appendChild(o);
+  }
+  function focusEmpty(s){
+      var f=['inqPart','inqArea','inqMsg'].map(function(b){return document.getElementById(b+s);}).filter(function(el){return el&&!el.value.trim();})[0];
+      if(f){f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){}},350);}
+  }
+  function wrap(){
+    if(typeof window.inqTrySendMain==='function'&&!window.inqTrySendMain.__kg){
+      var oM=window.inqTrySendMain;
+      window.inqTrySendMain=function(a){
+        if(!jhIsQuickChecked('Main')&&!filled('Main'))return ask('Main',function(){oM(a);});
+        return oM(a);
+      };window.inqTrySendMain.__kg=1;
+    }
+    if(typeof window.inqTryOpenGeneric==='function'&&!window.inqTryOpenGeneric.__kg){
+      var oG=window.inqTryOpenGeneric;
+      window.inqTryOpenGeneric=function(s,a){
+        if(!jhIsQuickChecked(s)&&!filled(s))return ask(s,function(){oG(s,a);});
+        return oG(s,a);
+      };window.inqTryOpenGeneric.__kg=1;
+    }
+  }
+  function wrap2(){
+    if(typeof window.inqTrySend==='function'&&!window.inqTrySend.__kg){
+      var oS=window.inqTrySend;
+      window.inqTrySend=function(a){
+        if(!jhIsQuickChecked('')&&!filled(''))return ask('',function(){oS(a);});
+        return oS(a);
+      };window.inqTrySend.__kg=1;
+    }
+  }
+  function sendFor(s,a){
+    if(s==='Main')return window.inqTrySendMain(a);
+    if(s==='')return window.inqTrySend(a);
+    return window.inqTryOpenGeneric(s,a);
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target.closest&&e.target.closest('a.bKakao,a.bBlog,a.sKakao,a.sBlog');
+    if(!el)return;
+    var m=(el.getAttribute('onclick')||'').match(/jhOpenFormAt\('([^']*)'\)/);
+    if(!m)return;
+    var s=m[1], a=/Kakao/.test(el.className)?'kakao':'sms';
+    e.preventDefault();e.stopImmediatePropagation();
+    var openForm=function(cb){if(typeof jhOpenFormAt==='function')jhOpenFormAt(s);setTimeout(cb,450);};
+    if(jhIsQuickChecked(s)||filled(s)){openForm(function(){sendFor(s,a);});return;}
+    ask(s,function(){openForm(function(){sendFor(s,a);});},function(){openForm(function(){focusEmpty(s);});});
+  },true);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){wrap();wrap2();});else{wrap();wrap2();}
+  window.addEventListener('load',function(){wrap();wrap2();});
+})();
+</script>
+
 </body>
 </html>
