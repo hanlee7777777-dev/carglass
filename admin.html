@@ -110,6 +110,10 @@ table.pt td b{color:var(--navy)}
 .dvb b{display:block;font-size:27px;font-weight:800;letter-spacing:-.5px;margin:2px 0}
 .dvb em{display:block;font-style:normal;font-size:14px;color:var(--mut)}
 .dvb.m{border-color:var(--navy2);color:var(--navy2)}.dvb.t{border-color:#6b5bd6;color:#6b5bd6}.dvb.p{border-color:#b8913f;color:#a8853f}
+.top .tbtn,.top .inst{padding:8px 9px;font-size:12.5px;flex:0 0 auto}
+.tbtn.home{text-decoration:none;display:inline-block}
+.top h1{min-width:0}
+.top h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .demo{background:#fff3cd;color:#7a5b00;font-size:12.5px;font-weight:700;text-align:center;padding:7px;border-bottom:1px solid #f0dc8f}
 </style>
 </head>
@@ -169,7 +173,7 @@ function showLogin(msg){
   $('#lg').onclick=go;$('#pw').onkeydown=function(e){if(e.key==='Enter')go();};$('#pw').focus();
 }
 function main(){
-  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(cur==='day'?'<div class="dnav"><button id="dP">‹ 전날</button><b>'+(+day.slice(5,7))+'월 '+(+day.slice(8))+'일 ('+dow(day)+')</b><button id="dN"'+(day>=kst()?' disabled':'')+'>다음날 ›</button></div>':'')+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
+  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><a class="tbtn home" href="/" target="_blank" rel="noopener">🏠 홈</a><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(cur==='day'?'<div class="dnav"><button id="dP">‹ 전날</button><b>'+(+day.slice(5,7))+'월 '+(+day.slice(8))+'일 ('+dow(day)+')</b><button id="dN"'+(day>=kst()?' disabled':'')+'>다음날 ›</button></div>':'')+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
   $('#lo').onclick=function(){api('logout').then(function(){showLogin();});};
   [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){cur=b.dataset.k;main();};});
   $('#vDaily').onclick=dailySheet;
