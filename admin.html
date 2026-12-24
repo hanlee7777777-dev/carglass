@@ -240,7 +240,7 @@ function render(d,r){
     h+='<div class="card"><h3>날짜별 방문자</h3><div class="bars">'+pts.map(function(p){var v=map[p]?map[p].visitors:0,dd=+p.slice(8);return '<div class="b" data-d="'+p+'">'+(v&&!many?'<em>'+v+'</em>':'')+'<i style="height:'+Math.round(v/mx*100)+'%"></i><span>'+((!many||dd===1||dd%5===0)?dd:'')+'</span></div>';}).join('')+'</div><div class="legend">'+(many?'가장 많은 날 '+mx+'명 · 아래 숫자 = 날짜':'막대 위 숫자 = 방문자 수 · 아래 숫자 = 날짜')+' · 막대를 누르면 그날만 보여요'+'</div></div>';
   } else if(d.hours&&cur!=='year'){hourCard(d);h+='<div id="hourBox"></div>';}
   // 유입 경로
-  h+=hb('어디서 들어왔나 <small>유입 경로</small>',d.refs,function(r){return r.k;});
+  h+=hb('어디서 들어왔나 <small>유입 경로</small>',d.refs,function(r){return r.k==='네이버'?'네이버 (12/25 이전 기록 · 세부 구분 없음)':r.k;});
   // 휴대폰/PC
   if(d.visitors){var V=d.visitors,mp=pct(mob,V),tp=pct(tab,V),pp=Math.max(0,100-mp-tp);
     var IC={m:'<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>',t:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M10.5 17h3"/></svg>',p:'<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20.5h8"/></svg>'};
