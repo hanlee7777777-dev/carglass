@@ -96,6 +96,20 @@ table.pt td b{color:var(--navy)}
 .bars .b[data-d]{cursor:pointer}
 .inst{border:1px solid rgba(240,213,154,.6);background:rgba(240,213,154,.14);color:var(--gold2);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .howto{font-size:14.5px;line-height:1.7;margin:6px 0 0}.howto b{color:var(--navy)}.howto li{margin-bottom:8px}
+.bars .b.hi i{background:linear-gradient(180deg,var(--navy2),var(--navy))}
+.bars .b.hi em{color:var(--navy);font-size:12.5px}
+.bars .b:not(.hi) em{color:var(--mut)}
+.bars .b i[style*="height:0%"]{min-height:3px;background:#e6e9ef}
+.legend .topt{color:var(--navy);font-weight:800}
+.dvbar{display:flex;gap:4px;height:14px;margin-bottom:14px}.dvbar i{border-radius:99px;min-width:8px}
+.dvbar .m{background:var(--navy2)}.dvbar .t{background:#6b5bd6}.dvbar .p{background:var(--gold)}
+.dvg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.dvb{border:2px solid;border-radius:18px;padding:14px 6px 12px;text-align:center;background:#fff}
+.dvb svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;display:block;margin:0 auto 6px}
+.dvb span{display:block;font-size:15px;font-weight:800;color:var(--txt)}
+.dvb b{display:block;font-size:27px;font-weight:800;letter-spacing:-.5px;margin:2px 0}
+.dvb em{display:block;font-style:normal;font-size:14px;color:var(--mut)}
+.dvb.m{border-color:var(--navy2);color:var(--navy2)}.dvb.t{border-color:#6b5bd6;color:#6b5bd6}.dvb.p{border-color:#b8913f;color:#a8853f}
 .demo{background:#fff3cd;color:#7a5b00;font-size:12.5px;font-weight:700;text-align:center;padding:7px;border-bottom:1px solid #f0dc8f}
 </style>
 </head>
@@ -185,12 +199,14 @@ function render(d,r){
   if(pts.length>1){var mx=Math.max.apply(null,pts.map(function(p){return map[p]?map[p].visitors:0;}).concat([1])),many=pts.length>12;
     h+='<div class="card"><h3>날짜별 방문자</h3><div class="bars">'+pts.map(function(p){var v=map[p]?map[p].visitors:0,dd=+p.slice(8);return '<div class="b" data-d="'+p+'">'+(v&&!many?'<em>'+v+'</em>':'')+'<i style="height:'+Math.round(v/mx*100)+'%"></i><span>'+((!many||dd===1||dd%5===0)?dd:'')+'</span></div>';}).join('')+'</div><div class="legend">'+(many?'가장 많은 날 '+mx+'명 · 아래 숫자 = 날짜':'막대 위 숫자 = 방문자 수 · 아래 숫자 = 날짜')+' · 막대를 누르면 그날만 보여요'+'</div></div>';
   } else if(d.hours){var hm=Math.max.apply(null,d.hours.map(function(x){return x.n;}).concat([1]));var hh={};d.hours.forEach(function(x){hh[x.h]=x.n;});
-    h+='<div class="card"><h3>시간대별 조회 <small>'+(cur==='day'?(+day.slice(5,7))+'/'+(+day.slice(8)):'오늘')+'</small></h3><div class="bars">'+Array.from({length:24},function(_,i){var v=hh[i]||0;return '<div class="b">'+(v?'<em>'+v+'</em>':'')+'<i style="height:'+Math.round(v/hm*100)+'%"></i><span>'+(i%3===0?i:'')+'</span></div>';}).join('')+'</div><div class="legend">아래 숫자 = 시(0~23시)</div></div>';}
+    h+='<div class="card"><h3>시간대별 조회 <small>'+(cur==='day'?(+day.slice(5,7))+'/'+(+day.slice(8)):'오늘')+'</small></h3><div class="bars">'+Array.from({length:24},function(_,i){var v=hh[i]||0;var top=v&&v===hm;return '<div class="b'+(top?' hi':'')+'">'+(v?'<em>'+v+'</em>':'')+'<i style="height:'+(v?Math.max(4,Math.round(v/hm*82)):0)+'%"></i><span>'+(i%3===0?i:'')+'</span></div>';}).join('')+'</div><div class="legend">아래 숫자 = 시(0~23시)'+(function(){var mh=-1;for(var i=0;i<24;i++)if((hh[i]||0)===hm&&hm>0){mh=i;break;}return mh<0?'':' · 가장 많은 시간 <b class="topt">'+mh+'시~'+(mh+1)+'시</b> ('+hm+'회)';})()+'</div></div>';}
   // 유입 경로
   h+=hb('어디서 들어왔나 <small>유입 경로</small>',d.refs,function(r){return r.k;});
   // 휴대폰/PC
-  if(d.visitors){var V=d.visitors,mp=pct(mob,V),tp=pct(tab,V),pp=Math.max(0,100-mp-tp);function seg(c,ic,p){return p?'<div class="'+c+'" style="width:'+Math.max(p,14)+'%">'+ic+' '+p+'%</div>':'';}
-    h+='<div class="card"><h3>휴대폰 / 태블릿 / PC</h3><div class="dev">'+seg('m','📱',mp)+seg('tb','📟',tp)+seg('pc','💻',pp)+'</div><div class="sub" style="margin-top:8px">📱 휴대폰 '+mob+'명 · 📟 태블릿 '+tab+'명 · 💻 PC '+pc+'명</div><div class="sub">태블릿 = 아이패드·갤럭시탭 등 (방문자 수에는 모두 똑같이 들어가요)</div></div>';}
+  if(d.visitors){var V=d.visitors,mp=pct(mob,V),tp=pct(tab,V),pp=Math.max(0,100-mp-tp);
+    var IC={m:'<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>',t:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M10.5 17h3"/></svg>',p:'<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20.5h8"/></svg>'};
+    function box(c,nm,p,n){return '<div class="dvb '+c+'">'+IC[c]+'<span>'+nm+'</span><b>'+p+'%</b><em>'+n+'명</em></div>';}
+    h+='<div class="card"><h3>휴대폰 · 태블릿 · PC</h3><div class="dvbar">'+(mp?'<i class="m" style="flex:'+mp+'"></i>':'')+(tp?'<i class="t" style="flex:'+tp+'"></i>':'')+(pp?'<i class="p" style="flex:'+pp+'"></i>':'')+'</div><div class="dvg">'+box('m','휴대폰',mp,mob)+box('t','태블릿',tp,tab)+box('p','PC',pp,pc)+'</div><div class="sub" style="font-size:13.5px;line-height:1.6;margin-top:12px">태블릿 = 아이패드·갤럭시탭 등'+(d.legacy?'<br>태블릿 구분은 새로 넣은 기능이라, 그 전에 온 '+d.legacy+'명은 태블릿이 휴대폰이나 PC에 섞여 있어요':'')+'</div></div>';}
   // 많이 본 페이지
   h+=hb('많이 본 페이지',d.pages,function(r){return pname(r.path,r.title);},function(r){return '평균 '+(r.avg_ms!=null?fmtDur(r.avg_ms):'-')+' 머묾 · 여기로 바로 들어옴 '+(r.entry||0)+'회';});
   // 문의 버튼
@@ -213,7 +229,7 @@ function demoData(b){
   for(var x=from;x<to;x=addDays(x,1)){var v=18+rnd(22);days.push({day:x,visitors:v,views:v*2+rnd(20)});}
   var V=days.reduce(function(a,x){return a+x.visitors;},0),W=days.reduce(function(a,x){return a+x.views;},0),f=W/1300;
   function k(n){return Math.max(1,Math.round(n*f));}
-  return{data:{visitors:V,views:W,mobile:Math.round(V*0.74),tablet:Math.round(V*0.08),days:days,hours:Array.from({length:24},function(_,i){return{h:i,n:(i>8&&i<23)?2+rnd(8):rnd(2)};}),
+  return{data:{visitors:V,views:W,mobile:Math.round(V*0.74),tablet:Math.round(V*0.08),legacy:Math.round(V*0.3),days:days,hours:Array.from({length:24},function(_,i){return{h:i,n:(i>8&&i<23)?2+rnd(8):rnd(2)};}),
     sess:{sessions:Math.round(V*1.1),avg_ms:96000,avg_pages:2.3},contact:k(31),
     refs:[{k:'네이버',n:k(420)},{k:'직접 방문',n:k(160)},{k:'구글',n:k(95)},{k:'카카오/다음',n:k(40)},{k:'인스타그램',n:k(18)},{k:'네이버 블로그',n:k(52)}].sort(function(a,b){return b.n-a.n;}),
     pages:[{path:'/',n:k(520),avg_ms:84000,entry:k(380)},{path:'/faq',n:k(210),avg_ms:132000,entry:k(70)},{path:'/price',n:k(160),avg_ms:61000,entry:k(55)},{path:'/sub/6',title:'상가,건물,쇼케이스 유리복원 유리용접',n:k(70),avg_ms:45000,entry:0},{path:'/tesla-model3',n:k(64),avg_ms:52000,entry:k(40)},{path:'/lexus',n:k(41),avg_ms:58000,entry:k(28)},{path:'/grandeur',n:k(33),avg_ms:49000,entry:k(22)},{path:'/store',n:k(25),avg_ms:38000,entry:k(9)}],
