@@ -1,22 +1,36 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: Yeti
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 Sitemap: https://www.car700.co.kr/sitemap.xml
