@@ -65,9 +65,12 @@ module.exports = async (req, res) => {
     let dev = ['m', 't', 'p'].includes(b.d) ? b.d : '';
     if (!dev) dev = /ipad|tablet|kindle|silk/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua)) ? 't' : /mobi|iphone|ipod|android/i.test(ua) ? 'm' : 'p';
     const mobile = dev === 'm';
+    // 사이트 언어(국기 버튼으로 고른 언어)와 나라(Vercel이 알려주는 2글자 코드만 · IP는 저장 안 함)
+    const lang = ['ko', 'en', 'zh-CN', 'zh-TW', 'vi', 'th', 'ja'].includes(String(b.l)) ? String(b.l) : 'ko';
+    const country = (String(req.headers['x-vercel-ip-country'] || '').toUpperCase().match(/^[A-Z]{2}$/) || [null])[0];
     await ensureTables();
     const q = await db();
-    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, dev, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [path, title, ref, mobile, dev, !!b.u, prev, idv(b.vid), idv(b.sid)]);
+    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, dev, lang, country, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [path, title, ref, mobile, dev, lang, country, !!b.u, prev, idv(b.vid), idv(b.sid)]);
   } catch (e) { /* 방문 기록 실패는 무시 */ }
   res.statusCode = 204; res.end();
 };
