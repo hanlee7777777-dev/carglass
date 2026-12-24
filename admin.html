@@ -6,6 +6,12 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#0f2038">
 <title>카글라스 방문자 분석</title>
+<link rel="manifest" href="/kg-admin.webmanifest">
+<link rel="apple-touch-icon" href="/kg-admin-180.png">
+<link rel="icon" type="image/png" href="/kg-admin-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="카글라스 관리">
 <style>
 :root{--navy:#0f2038;--navy2:#1d3a5c;--gold:#c9a862;--gold2:#f0d59a;--cream:#fdf6e2;--bg:#f3f5f9;--line:#e3e8f0;--txt:#1b2433;--mut:#6b7587;--blue:#2f6fe0;--green:#2e9d5b;--yel:#e7b400}
 *{box-sizing:border-box}
@@ -88,6 +94,8 @@ table.pt td b{color:var(--navy)}
 .vdT{flex:1;height:9px;background:#eef1f6;border-radius:99px;overflow:hidden}.vdT i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#a8853f);border-radius:99px}
 .vdN{flex:0 0 auto;white-space:nowrap;font-size:13px;color:var(--mut)}.vdN b{color:var(--navy);font-size:15px}
 .bars .b[data-d]{cursor:pointer}
+.inst{border:1px solid rgba(240,213,154,.6);background:rgba(240,213,154,.14);color:var(--gold2);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.howto{font-size:14.5px;line-height:1.7;margin:6px 0 0}.howto b{color:var(--navy)}.howto li{margin-bottom:8px}
 .demo{background:#fff3cd;color:#7a5b00;font-size:12.5px;font-weight:700;text-align:center;padding:7px;border-bottom:1px solid #f0dc8f}
 </style>
 </head>
@@ -117,6 +125,19 @@ function dailySheet(){
     [].forEach.call(L.querySelectorAll('.vdRow'),function(b){b.onclick=function(){bg.close();openDay(b.dataset.d);};});
   }).catch(function(e){if(e.status===401){bg.close();return showLogin();}var L=bg.querySelector('#vdList');if(L)L.innerHTML='<div class="empty">불러오지 못했어요</div>';});
 }
+function isApp(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}}
+var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+window.addEventListener('appinstalled',function(){var b=$('#ins');if(b)b.style.display='none';});
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/kg-admin-sw.js',{scope:'/admin'}).catch(function(){});}catch(e){}
+function install(){
+  if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null;});return;}
+  var ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(/macintosh/i.test(ua)&&navigator.maxTouchPoints>0), sam=/samsungbrowser/i.test(ua), nav=/naver\(inapp|whale/i.test(ua);
+  var how=ios?'<li>아래쪽 <b>공유 버튼(□↑)</b>을 누르세요</li><li><b>홈 화면에 추가</b>를 누르세요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝</li>'
+    :sam?'<li>아래쪽 <b>메뉴(≡)</b>를 누르세요</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</li><li><b>추가</b>를 누르면 끝</li>'
+    :'<li>오른쪽 위 <b>점 3개(⋮)</b>를 누르세요</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요</li><li><b>설치·추가</b>를 누르면 끝</li>';
+  var bg=sheet('<div class="shd"><h3>📲 바탕화면에 추가</h3><button id="hX">닫기</button></div>'+(nav?'<p class="warn" style="margin-top:4px">네이버 앱 안에서는 추가가 안 돼요. 삼성 인터넷이나 크롬으로 www.car700.co.kr/admin 을 열어 주세요.</p>':'')+'<ol class="howto">'+how+'</ol><p class="sub">바탕화면에 <b>카글라스 관리</b> 아이콘이 생기고, 누르면 바로 이 화면이 열려요. (로그인은 30일 유지)</p>');
+  bg.querySelector('#hX').onclick=bg.close;
+}
 function pct(a,b){return b?Math.round(a/b*100):0;}
 var PN={'/':'메인','/faq':'자주 묻는 질문','/price':'가격 안내','/store':'장비 스토어','/showcase':'상가·건물 유리복원','/trace':'복원 흔적 안내','/glass-welding':'유리 용접','/diy-repair-kit':'DIY 복원 키트','/tesla-model3':'테슬라 유리복원','/grandeur':'그랜저 사례','/benz':'벤츠 사례','/ferrari':'페라리 사례','/lexus':'렉서스 사례','/restoration':'복원 안내'};
 function pname(p,t){if(PN[p])return PN[p];if(/^\/sub\//.test(p))return (t||'메인 안 화면')+' (메인 안)';return t||p;}
@@ -134,10 +155,11 @@ function showLogin(msg){
   $('#lg').onclick=go;$('#pw').onkeydown=function(e){if(e.key==='Enter')go();};$('#pw').focus();
 }
 function main(){
-  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(cur==='day'?'<div class="dnav"><button id="dP">‹ 전날</button><b>'+(+day.slice(5,7))+'월 '+(+day.slice(8))+'일 ('+dow(day)+')</b><button id="dN"'+(day>=kst()?' disabled':'')+'>다음날 ›</button></div>':'')+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
+  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(cur==='day'?'<div class="dnav"><button id="dP">‹ 전날</button><b>'+(+day.slice(5,7))+'월 '+(+day.slice(8))+'일 ('+dow(day)+')</b><button id="dN"'+(day>=kst()?' disabled':'')+'>다음날 ›</button></div>':'')+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
   $('#lo').onclick=function(){api('logout').then(function(){showLogin();});};
   [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){cur=b.dataset.k;main();};});
   $('#vDaily').onclick=dailySheet;
+  $('#ins').onclick=install;
   if(cur==='day'){$('#dP').onclick=function(){openDay(addDays(day,-1));};$('#dN').onclick=function(){if(day<kst())openDay(addDays(day,1));};}
   load();
 }
