@@ -1,0 +1,70 @@
+// 카글라스 홈페이지 방문 기록(공개). IP 등 개인정보는 저장하지 않고 숫자 집계용 정보만 남김
+const { db, ensureTables } = require('./_lib');
+
+const BOT = /bot|crawl|spider|slurp|yeti|daum|bingpreview|preview|facebookexternalhit|headless|lighthouse|pingdom|monitor|inspection|mediapartners|curl|wget|python|axios|node-fetch|go-http|java\//i;
+const KINDS = ['tel', 'sms', 'kakao', 'form_sms', 'form_kakao'];
+
+function refGroup(r) {
+  if (!r) return '직접 방문';
+  let h = '';
+  try { h = new URL(r).hostname.toLowerCase(); } catch (e) { return '기타'; }
+  if (!h) return '직접 방문';
+  if (h.endsWith('car700.co.kr') || h.endsWith('.vercel.app')) return null; // 사이트 안 이동
+  if (/blog\.naver/.test(h)) return '네이버 블로그';
+  if (/cafe\.naver/.test(h)) return '네이버 카페';
+  if (/(map|place)\.naver|naver\.me/.test(h)) return '네이버 지도·플레이스';
+  if (/naver/.test(h)) return '네이버';
+  if (/google/.test(h)) return '구글';
+  if (/daum|kakao/.test(h)) return '카카오/다음';
+  if (/instagram|ig\.me/.test(h)) return '인스타그램';
+  if (/facebook|fb\.|messenger/.test(h)) return '페이스북';
+  if (/youtube|youtu\.be/.test(h)) return '유튜브';
+  if (/bing/.test(h)) return '빙';
+  if (/chatgpt|openai/.test(h)) return 'ChatGPT';
+  if (/tiktok/.test(h)) return '틱톡';
+  if (/threads/.test(h)) return '스레드';
+  return h.replace(/^www\./, '').slice(0, 60);
+}
+function cleanPath(p) {
+  let s = String(p || '/').split('?')[0].split('#')[0].slice(0, 120) || '/';
+  s = s.replace(/\.html$/, '').replace(/\/index$/, '/');
+  return s;
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.statusCode = 204; return res.end(); }
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    if (!ua || BOT.test(ua)) { res.statusCode = 204; return res.end(); }
+    let b = req.body;
+    if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    if (!b || typeof b !== 'object') b = {};
+    const idv = v => /^[a-z0-9]{6,24}$/.test(String(v || '')) ? String(v) : null;
+    const title = b.ti ? String(b.ti).replace(/\s+/g, ' ').trim().slice(0, 80) : null;
+    if (b.t === 'dur') {
+      const vid = idv(b.vid), ms = Math.max(0, Math.min(3600000, parseInt(b.ms, 10) || 0));
+      if (vid && ms) { await ensureTables(); const q = await db(); await q(`UPDATE kg_pageviews SET dur_ms = GREATEST(COALESCE(dur_ms,0), $2) WHERE vid = $1 AND ts > now() - interval '1 day'`, [vid, ms]); }
+      res.statusCode = 204; return res.end();
+    }
+    if (b.t === 'click') {
+      const kind = KINDS.indexOf(String(b.k)) >= 0 ? String(b.k) : null;
+      const cp = cleanPath(b.p);
+      if (kind && cp.startsWith('/') && !/^\/(admin|api)/.test(cp)) { await ensureTables(); const q = await db(); await q(`INSERT INTO kg_clicks(path, title, kind, sid) VALUES($1,$2,$3,$4)`, [cp, title, kind, idv(b.sid)]); }
+      res.statusCode = 204; return res.end();
+    }
+    const path = cleanPath(b.p);
+    if (!path.startsWith('/') || /^\/(admin|api)/.test(path)) { res.statusCode = 204; return res.end(); }
+    const s = String(b.s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+    let ref = b.i ? null : (s ? ('링크 ' + s) : refGroup(String(b.r || '').slice(0, 300)));
+    let prev = null;
+    if (b.i) prev = cleanPath(b.pv);
+    else if (ref === null) { try { prev = cleanPath(new URL(String(b.r)).pathname); } catch (e) {} }
+    if (prev === path || (prev && /^\/(admin|api)/.test(prev))) prev = null;
+    const mobile = /mobile|android|iphone|ipad/i.test(ua);
+    await ensureTables();
+    const q = await db();
+    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [path, title, ref, mobile, !!b.u, prev, idv(b.vid), idv(b.sid)]);
+  } catch (e) { /* 방문 기록 실패는 무시 */ }
+  res.statusCode = 204; res.end();
+};
