@@ -19,6 +19,8 @@ async function stats(q, b) {
   const flows = await q(`SELECT f.prev, f.path, f.title, f.n, (SELECT title FROM kg_pageviews t WHERE t.path = f.prev AND t.title IS NOT NULL ORDER BY t.id DESC LIMIT 1) AS ptitle
     FROM (SELECT prev, path, MAX(title) AS title, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND prev IS NOT NULL GROUP BY prev, path ORDER BY n DESC LIMIT 15) f ORDER BY f.n DESC`, P);
   const countries = await q(`SELECT country AS k, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND uniq AND country IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 10`, P);
+  const regions = await q(`SELECT region AS k, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND uniq AND country = 'KR' AND region IS NOT NULL GROUP BY 1 ORDER BY n DESC LIMIT 17`, P);
+  const cities = await q(`SELECT region AS r, city AS k, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND uniq AND country = 'KR' AND city IS NOT NULL GROUP BY 1, 2 ORDER BY n DESC LIMIT 15`, P);
   const langs = await q(`SELECT lang AS k, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND lang IS NOT NULL GROUP BY 1 ORDER BY n DESC`, P);
   const [fl] = await q(`SELECT COUNT(DISTINCT sid)::int AS n FROM kg_pageviews WHERE ${W} AND lang IS NOT NULL AND lang <> 'ko'`, P);
   const refs = await q(`SELECT ref AS k, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} AND ref IS NOT NULL GROUP BY ref ORDER BY n DESC LIMIT 12`, P);
@@ -27,7 +29,7 @@ async function stats(q, b) {
   const clickPages = await q(`SELECT path, MAX(title) AS title, kind AS k, COUNT(*)::int AS n FROM kg_clicks WHERE ${W} GROUP BY path, kind ORDER BY n DESC LIMIT 60`, P);
   const [sess] = await q(`SELECT COUNT(*)::int AS sessions, ROUND(AVG(t))::int AS avg_ms, ROUND(AVG(c),1)::float AS avg_pages FROM (SELECT sid, SUM(LEAST(COALESCE(dur_ms,0),1800000)) AS t, COUNT(*) AS c FROM kg_pageviews WHERE ${W} AND sid IS NOT NULL GROUP BY sid) x`, P);
   const [ct] = await q(`SELECT COUNT(DISTINCT sid)::int AS n FROM kg_clicks WHERE ${W} AND sid IS NOT NULL`, P);
-  return { ...tot, foreign: fl.n, flows, countries, langs, days, hours, chours, pages, refs, entries, clicks, clickPages, sess, contact: ct.n };
+  return { ...tot, foreign: fl.n, flows, countries, regions, cities, langs, days, hours, chours, pages, refs, entries, clicks, clickPages, sess, contact: ct.n };
 }
 
 module.exports = async (req, res) => {

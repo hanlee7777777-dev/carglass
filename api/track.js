@@ -68,9 +68,12 @@ module.exports = async (req, res) => {
     // 사이트 언어(국기 버튼으로 고른 언어)와 나라(Vercel이 알려주는 2글자 코드만 · IP는 저장 안 함)
     const lang = ['ko', 'en', 'zh-CN', 'zh-TW', 'vi', 'th', 'ja'].includes(String(b.l)) ? String(b.l) : 'ko';
     const country = (String(req.headers['x-vercel-ip-country'] || '').toUpperCase().match(/^[A-Z]{2}$/) || [null])[0];
+    // 지역(시·도 코드)과 도시 이름 — Vercel이 인터넷 회선 위치로 추정한 값 · IP는 저장 안 함
+    const region = (String(req.headers['x-vercel-ip-country-region'] || '').toUpperCase().match(/^[A-Z0-9]{1,3}$/) || [null])[0];
+    let city = null; try { city = decodeURIComponent(String(req.headers['x-vercel-ip-city'] || '')).replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40) || null; } catch (e) {}
     await ensureTables();
     const q = await db();
-    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, dev, lang, country, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [path, title, ref, mobile, dev, lang, country, !!b.u, prev, idv(b.vid), idv(b.sid)]);
+    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, dev, lang, country, region, city, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, [path, title, ref, mobile, dev, lang, country, region, city, !!b.u, prev, idv(b.vid), idv(b.sid)]);
   } catch (e) { /* 방문 기록 실패는 무시 */ }
   res.statusCode = 204; res.end();
 };
