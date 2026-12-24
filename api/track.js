@@ -13,7 +13,14 @@ function refGroup(r) {
   if (/blog\.naver/.test(h)) return '네이버 블로그';
   if (/cafe\.naver/.test(h)) return '네이버 카페';
   if (/(map|place)\.naver|naver\.me/.test(h)) return '네이버 지도·플레이스';
-  if (/naver/.test(h)) return '네이버';
+  if (/(^|\.)search\.naver/.test(h)) return '네이버 검색';
+  if (/ader\.naver|adcr\.naver|searchad|nstore\.naver/.test(h)) return '네이버 광고';
+  if (/kin\.naver/.test(h)) return '네이버 지식iN';
+  if (/news\.naver/.test(h)) return '네이버 뉴스';
+  if (/(^|\.)in\.naver/.test(h)) return '네이버 인플루언서';
+  if (/smartstore\.naver|shopping\.naver/.test(h)) return '네이버 쇼핑';
+  if (/^(m|www)\.naver\.com$|^naver\.com$/.test(h)) return '네이버 메인';
+  if (/naver/.test(h)) return '네이버 기타 (' + h.replace(/^www\./, '').slice(0, 30) + ')';
   if (/google/.test(h)) return '구글';
   if (/daum|kakao/.test(h)) return '카카오/다음';
   if (/instagram|ig\.me/.test(h)) return '인스타그램';
@@ -57,6 +64,8 @@ module.exports = async (req, res) => {
     if (!path.startsWith('/') || /^\/(admin|api)/.test(path)) { res.statusCode = 204; return res.end(); }
     const s = String(b.s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
     let ref = b.i ? null : (s ? ('링크 ' + s) : refGroup(String(b.r || '').slice(0, 300)));
+    // 네이버 앱 안에서 연 경우 주소 정보가 안 넘어오는 때가 많아서, 앱 표시로 구분
+    if (ref === '직접 방문' && /NAVER\(inapp|whale\/.*mobile.*naver/i.test(ua)) ref = '네이버 앱 (경로 정보 없음)';
     let prev = null;
     if (b.i) prev = cleanPath(b.pv);
     else if (ref === null) { try { prev = cleanPath(new URL(String(b.r)).pathname); } catch (e) {} }
