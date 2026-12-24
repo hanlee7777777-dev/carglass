@@ -23,10 +23,11 @@
  function pause(v){ if(v.at){ v.ms+=Date.now()-v.at; v.at=0; } }
  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ pause(cur); dur(cur); } else { cur.at=Date.now(); } });
  window.addEventListener('pagehide',function(){ pause(cur); dur(cur); });
+ function lang(){ var l=(document.documentElement.getAttribute('lang')||'ko'); return /^(ko|en|zh-CN|zh-TW|vi|th|ja)$/.test(l)?l:'ko'; }
  function devType(){ var a=navigator.userAgent||'', tp=navigator.maxTouchPoints||0;
    if(/ipad|tablet|kindle|silk/i.test(a)||(/android/i.test(a)&&!/mobile/i.test(a))||(/macintosh/i.test(a)&&tp>0)) return 't';
    if(/mobi|iphone|ipod|android/i.test(a)) return 'm'; return 'p'; }
- function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,d:devType()}; if(src)o.s=src; post(o); }
+ function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,d:devType(),l:lang()}; if(src)o.s=src; post(o); }
 
  /* 메인(/)에서 안쪽 화면을 열고 닫을 때 */
  function subTitle(el){
@@ -44,7 +45,7 @@
      var prev=cur.p; pause(cur); dur(cur);
      var p=e?('/sub/'+(e.id.replace('subPage','')||'1')):'/', ti=e?subTitle(e):'';
      cur={p:p,ti:ti,vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
-     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,d:devType()});
+     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,d:devType(),l:lang()});
    },700);
  }
 
