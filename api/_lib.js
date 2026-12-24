@@ -50,6 +50,7 @@ async function ensureTables() {
   if (_ready) return;
   const q = await db();
   await q(`CREATE TABLE IF NOT EXISTS kg_pageviews (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Seoul')::date, path TEXT NOT NULL, title TEXT, ref TEXT, mobile BOOLEAN, uniq BOOLEAN NOT NULL DEFAULT false, prev TEXT, vid TEXT, sid TEXT, dur_ms INTEGER)`);
+  await q(`ALTER TABLE kg_pageviews ADD COLUMN IF NOT EXISTS dev TEXT`);
   await q(`CREATE INDEX IF NOT EXISTS kg_pageviews_day ON kg_pageviews(day)`);
   await q(`CREATE INDEX IF NOT EXISTS kg_pageviews_vid ON kg_pageviews(vid)`);
   await q(`CREATE TABLE IF NOT EXISTS kg_clicks (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Seoul')::date, path TEXT, title TEXT, kind TEXT NOT NULL, sid TEXT)`);

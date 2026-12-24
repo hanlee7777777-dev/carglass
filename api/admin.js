@@ -7,7 +7,7 @@ async function stats(q, b) {
   const from = day(b.from), to = day(b.to);
   if (!from || !to) throw new Error('기간이 올바르지 않아요');
   const P = [from, to], W = `day >= $1::date AND day < $2::date`;
-  const [tot] = await q(`SELECT COUNT(*)::int AS views, COUNT(*) FILTER (WHERE uniq)::int AS visitors, COUNT(*) FILTER (WHERE uniq AND mobile)::int AS mobile FROM kg_pageviews WHERE ${W}`, P);
+  const [tot] = await q(`SELECT COUNT(*)::int AS views, COUNT(*) FILTER (WHERE uniq)::int AS visitors, COUNT(*) FILTER (WHERE uniq AND (dev = 'm' OR (dev IS NULL AND mobile)))::int AS mobile, COUNT(*) FILTER (WHERE uniq AND dev = 't')::int AS tablet FROM kg_pageviews WHERE ${W}`, P);
   const days = await q(`SELECT day::text AS day, COUNT(*)::int AS views, COUNT(*) FILTER (WHERE uniq)::int AS visitors FROM kg_pageviews WHERE ${W} GROUP BY day ORDER BY day`, P);
   const hours = await q(`SELECT EXTRACT(HOUR FROM ts AT TIME ZONE 'Asia/Seoul')::int AS h, COUNT(*)::int AS n FROM kg_pageviews WHERE ${W} GROUP BY 1 ORDER BY 1`, P);
   const pages = await q(`SELECT path, MAX(title) AS title, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE ref IS NOT NULL)::int AS entry,

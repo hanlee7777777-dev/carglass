@@ -61,10 +61,13 @@ module.exports = async (req, res) => {
     if (b.i) prev = cleanPath(b.pv);
     else if (ref === null) { try { prev = cleanPath(new URL(String(b.r)).pathname); } catch (e) {} }
     if (prev === path || (prev && /^\/(admin|api)/.test(prev))) prev = null;
-    const mobile = /mobile|android|iphone|ipad/i.test(ua);
+    // 기기 종류: m=휴대폰, t=태블릿, p=PC (아이패드는 브라우저가 화면 터치 여부로 알려줌)
+    let dev = ['m', 't', 'p'].includes(b.d) ? b.d : '';
+    if (!dev) dev = /ipad|tablet|kindle|silk/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua)) ? 't' : /mobi|iphone|ipod|android/i.test(ua) ? 'm' : 'p';
+    const mobile = dev === 'm';
     await ensureTables();
     const q = await db();
-    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [path, title, ref, mobile, !!b.u, prev, idv(b.vid), idv(b.sid)]);
+    await q(`INSERT INTO kg_pageviews(path, title, ref, mobile, dev, uniq, prev, vid, sid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [path, title, ref, mobile, dev, !!b.u, prev, idv(b.vid), idv(b.sid)]);
   } catch (e) { /* 방문 기록 실패는 무시 */ }
   res.statusCode = 204; res.end();
 };
