@@ -37,6 +37,7 @@ button{font-family:inherit;cursor:pointer}
 #vdX{right:14px;font-size:22px}
 #vdSpd{right:72px;font-size:15px}
 #vdSnd{right:130px;font-size:20px}
+#vdPly{right:188px;font-size:18px}
 .fb.on{background:var(--navy2);color:var(--gold2);border-color:var(--navy2)}
 #gate{padding:60px 20px;text-align:center;color:var(--mut)}
 </style>
@@ -48,7 +49,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="sub"><h2 id="subT">영상 모음</h2></div>
   <div class="wrap" id="main"></div>
 </div>
-<div id="vdFs" hidden><button type="button" class="fb" id="vdSnd" aria-label="소리">🔊</button><button type="button" class="fb" id="vdSpd" aria-label="2배속">2X</button><button type="button" class="fb" id="vdX" aria-label="닫기">✕</button></div>
+<div id="vdFs" hidden><button type="button" class="fb" id="vdPly" aria-label="멈춤">⏸</button><button type="button" class="fb" id="vdSnd" aria-label="소리">🔊</button><button type="button" class="fb" id="vdSpd" aria-label="2배속">2X</button><button type="button" class="fb" id="vdX" aria-label="닫기">✕</button></div>
 <script>
 /* 영상 목록 — 새 영상은 여기에 한 줄씩 추가 (파일은 /admin-media 폴더) */
 var VIDEOS=[
@@ -74,12 +75,17 @@ var VIDEOS=[
     var el=$('#main video');el.muted=true;var p=el.play();if(p)p.catch(function(){});el.addEventListener('click',function(){openFs(el);});}
 
   // 크게 보기: 소리 켜기/끄기 · 2배속 · 닫기
-  var fs=$('#vdFs'),snd=$('#vdSnd'),spd=$('#vdSpd'),cur=null,ph=null;
+  var fs=$('#vdFs'),ply=$('#vdPly'),snd=$('#vdSnd'),spd=$('#vdSpd'),cur=null,ph=null;
   function setSnd(on){if(!cur)return;cur.muted=!on;snd.textContent=on?'🔊':'🔇';snd.classList.toggle('on',!on);snd.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');}
-  function openFs(v){if(cur)return;cur=v;ph=document.createElement('div');ph.style.height=v.offsetHeight+'px';v.parentNode.insertBefore(ph,v);fs.insertBefore(v,snd);fs.hidden=false;document.documentElement.style.overflow='hidden';
-    try{history.pushState({vdFs:1},'');}catch(e){}setSnd(true);spd.classList.remove('on');v.playbackRate=1;v.play().catch(function(){setSnd(false);v.play().catch(function(){});});}
+  function openFs(v){if(cur)return;cur=v;ph=document.createElement('div');ph.style.height=v.offsetHeight+'px';v.parentNode.insertBefore(ph,v);fs.insertBefore(v,ply);fs.hidden=false;document.documentElement.style.overflow='hidden';
+    try{history.pushState({vdFs:1},'');}catch(e){}setSnd(true);spd.classList.remove('on');ply.textContent='⏸';ply.classList.remove('on');v.playbackRate=1;v.play().catch(function(){setSnd(false);v.play().catch(function(){});});}
   function closeFs(back){if(!cur)return;var v=cur;cur=null;v.muted=true;v.playbackRate=1;spd.classList.remove('on');ph.parentNode.insertBefore(v,ph);ph.remove();fs.hidden=true;document.documentElement.style.overflow='';v.play().catch(function(){});
     if(back&&history.state&&history.state.vdFs)history.back();}
+  function syncPly(){if(!cur)return;var pz=cur.paused;ply.textContent=pz?'▶':'⏸';ply.classList.toggle('on',pz);ply.setAttribute('aria-label',pz?'재생':'멈춤');}
+  function togglePlay(){if(!cur)return;if(cur.paused)cur.play().catch(function(){});else cur.pause();}
+  ['play','pause'].forEach(function(ev){document.addEventListener(ev,function(e){if(cur&&e.target===cur)syncPly();},true);});
+  ply.addEventListener('click',function(e){e.stopPropagation();togglePlay();});
+  fs.addEventListener('click',function(e){if(cur&&e.target===cur)togglePlay();});
   snd.addEventListener('click',function(e){e.stopPropagation();if(cur){setSnd(cur.muted);cur.play().catch(function(){});}});
   spd.addEventListener('click',function(e){e.stopPropagation();if(!cur)return;var f=!spd.classList.contains('on');spd.classList.toggle('on',f);cur.playbackRate=f?2:1;});
   document.addEventListener('ratechange',function(e){if(cur&&e.target===cur&&spd.classList.contains('on')&&cur.playbackRate!==2)cur.playbackRate=2;},true);
