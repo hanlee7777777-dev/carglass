@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0f2038">
+<title>영상 모음 · 카글라스 관리</title>
+<link rel="icon" type="image/png" href="/kg-admin-192.png">
+<style>
+:root{--navy:#0f2038;--navy2:#1d3a5c;--gold:#c9a862;--gold2:#f0d59a;--cream:#fdf6e2;--bg:#f3f5f9;--line:#e3e8f0;--txt:#1b2433;--mut:#6b7587}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:14px 16px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.top h1{margin:0;font-size:19px;font-weight:800;flex:1;min-width:0}
+.top h1 small{display:block;font-size:12px;font-weight:600;color:var(--gold2);margin-top:2px}
+.tbtn{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.sub{position:sticky;top:62px;z-index:4;background:linear-gradient(180deg,#fff,var(--cream));border-bottom:1.5px solid var(--gold);padding:14px 18px}
+.sub h2{margin:0;font-size:19px;font-weight:900;color:var(--navy2);letter-spacing:-.3px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid a{text-decoration:none;color:var(--txt);font-size:15px;font-weight:700;line-height:1.4;word-break:keep-all}
+.grid img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:1px solid #e6d3a3;box-shadow:0 6px 16px rgba(15,32,56,.12);background:#dde3ec;margin-bottom:8px}
+.vt{font-size:19px;font-weight:900;color:var(--navy2);margin:6px 2px 12px;line-height:1.4;word-break:keep-all}
+.vdV{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:1px solid #e6d3a3;box-shadow:0 8px 20px rgba(15,32,56,.16);background:#0b1626;cursor:zoom-in}
+.tap{font-size:13px;color:var(--mut);text-align:center;margin:8px 0 0}
+.desc{background:#fff;border:1px solid #e6d3a3;border-radius:16px;padding:18px 18px;margin-top:14px;font-size:16px;line-height:1.75;white-space:pre-line;word-break:keep-all}
+.desc .src{display:block;margin-top:12px;font-size:13px;color:var(--mut)}
+.back{display:block;margin:16px 0 0;text-align:center;padding:13px;border-radius:999px;background:#fff;border:1.5px solid var(--gold);color:var(--navy2);font-weight:800;text-decoration:none}
+.empty{text-align:center;color:var(--mut);padding:40px 0}
+/* 크게 보기 */
+#vdFs{position:fixed;inset:0;z-index:99;background:#000;display:flex;align-items:center;justify-content:center}
+#vdFs[hidden]{display:none}
+#vdFs .vdV{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0;box-shadow:none;background:#000;cursor:default}
+.fb{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--navy2);box-shadow:0 4px 14px rgba(0,0,0,.25);padding:0;display:flex;align-items:center;justify-content:center;z-index:2;font-weight:900}
+#vdX{right:14px;font-size:22px}
+#vdSpd{right:72px;font-size:15px}
+#vdSnd{right:130px;font-size:20px}
+.fb.on{background:var(--navy2);color:var(--gold2);border-color:var(--navy2)}
+#gate{padding:60px 20px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="gate">확인 중…</div>
+<div id="app" hidden>
+  <div class="top"><h1>영상 모음<small>관리자 전용 · 카글라스</small></h1><a class="tbtn" href="/admin">‹ 관리자</a></div>
+  <div class="sub"><h2 id="subT">영상 모음</h2></div>
+  <div class="wrap" id="main"></div>
+</div>
+<div id="vdFs" hidden><button type="button" class="fb" id="vdSnd" aria-label="소리">🔊</button><button type="button" class="fb" id="vdSpd" aria-label="2배속">2X</button><button type="button" class="fb" id="vdX" aria-label="닫기">✕</button></div>
+<script>
+/* 영상 목록 — 새 영상은 여기에 한 줄씩 추가 (파일은 /admin-media 폴더) */
+var VIDEOS=[
+  {id:'iron-swing-7',title:'아이언 스윙, 꼭 기억해야 할 7가지 순서 ⛳',src:'/admin-media/iron-swing-7.mp4',poster:'/admin-media/iron-swing-7.jpg',source:'출처: 인스타그램 @swing_story_',
+   desc:'아이언 10년을 쳐도 실력이 늘지 않는다면?\n스윙 순서부터 점검해 보세요. ⛳\n아이언 스윙에서 꼭 기억해야 할 7가지 순서!\n\n✅ ① 클럽헤드를 낮고 길게 보내기\n✅ ② 손목 사용을 최소화하며 손 보내기\n✅ ③ 오른쪽 어깨를 뒤로 회전하며 손목 힌지 만들기\n✅ ④ 오른쪽 골반을 뒤로 회전하기\n✅ ⑤ 왼발에 체중 싣기\n✅ ⑥ 왼쪽 골반을 뒤로 빼며 팔이 지나갈 공간 만들기\n✅ ⑦ 팔에 힘을 빼고 몸통 회전으로 휘두르기\n\n중요한 건 각각의 동작이 자연스럽게 연결되는 것입니다.\n\n처음에는 공을 치지 않고 천천히 빈 스윙으로 순서를 익혀보세요.\n\n📌 연습장 가기 전 꼭 저장해 두세요! 🏌️'}
+];
+(function(){
+  var $=function(s){return document.querySelector(s);};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  try{localStorage.setItem('kgAdmDevice','1');}catch(e){}
+  // 관리자 로그인 확인 — 로그인 안 했으면 관리자 화면으로 보냄
+  fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({action:'me'})})
+    .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){if(!j||!j.ok)throw 0;$('#gate').remove();$('#app').hidden=false;route();})
+    .catch(function(){location.replace('/admin');});
+
+  function route(){var m=location.hash.match(/^#v=([\w-]+)/),v=m&&VIDEOS.filter(function(x){return x.id===m[1];})[0];closeFs(false);if(v)detail(v);else list();window.scrollTo(0,0);}
+  window.addEventListener('hashchange',route);
+  function list(){$('#subT').textContent='영상 모음';
+    $('#main').innerHTML=VIDEOS.length?'<div class="grid">'+VIDEOS.map(function(v){return '<a href="#v='+v.id+'"><img src="'+v.poster+'" alt="" loading="lazy">'+esc(v.title)+'</a>';}).join('')+'</div>':'<div class="empty">아직 영상이 없어요</div>';}
+  function detail(v){$('#subT').textContent='영상 모음';
+    $('#main').innerHTML='<div class="vt">'+esc(v.title)+'</div><video class="vdV" src="'+v.src+'" poster="'+v.poster+'" muted loop playsinline preload="metadata" autoplay></video><p class="tap">영상을 누르면 크게 볼 수 있어요</p><div class="desc">'+esc(v.desc)+(v.source?'<span class="src">'+esc(v.source)+'</span>':'')+'</div>'+
+      (VIDEOS.length>1?'<a class="back" href="#">다른 영상 보기</a>':'<a class="back" href="#">‹ 영상 목록</a>');
+    var el=$('#main video');el.muted=true;var p=el.play();if(p)p.catch(function(){});el.addEventListener('click',function(){openFs(el);});}
+
+  // 크게 보기: 소리 켜기/끄기 · 2배속 · 닫기
+  var fs=$('#vdFs'),snd=$('#vdSnd'),spd=$('#vdSpd'),cur=null,ph=null;
+  function setSnd(on){if(!cur)return;cur.muted=!on;snd.textContent=on?'🔊':'🔇';snd.classList.toggle('on',!on);snd.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');}
+  function openFs(v){if(cur)return;cur=v;ph=document.createElement('div');ph.style.height=v.offsetHeight+'px';v.parentNode.insertBefore(ph,v);fs.insertBefore(v,snd);fs.hidden=false;document.documentElement.style.overflow='hidden';
+    try{history.pushState({vdFs:1},'');}catch(e){}setSnd(true);spd.classList.remove('on');v.playbackRate=1;v.play().catch(function(){setSnd(false);v.play().catch(function(){});});}
+  function closeFs(back){if(!cur)return;var v=cur;cur=null;v.muted=true;v.playbackRate=1;spd.classList.remove('on');ph.parentNode.insertBefore(v,ph);ph.remove();fs.hidden=true;document.documentElement.style.overflow='';v.play().catch(function(){});
+    if(back&&history.state&&history.state.vdFs)history.back();}
+  snd.addEventListener('click',function(e){e.stopPropagation();if(cur){setSnd(cur.muted);cur.play().catch(function(){});}});
+  spd.addEventListener('click',function(e){e.stopPropagation();if(!cur)return;var f=!spd.classList.contains('on');spd.classList.toggle('on',f);cur.playbackRate=f?2:1;});
+  document.addEventListener('ratechange',function(e){if(cur&&e.target===cur&&spd.classList.contains('on')&&cur.playbackRate!==2)cur.playbackRate=2;},true);
+  $('#vdX').addEventListener('click',function(e){e.stopPropagation();closeFs(true);});
+  fs.addEventListener('click',function(e){if(e.target===fs)closeFs(true);});
+  window.addEventListener('popstate',function(){if(cur)closeFs(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFs(true);});
+})();
+</script>
+</body>
+</html>
