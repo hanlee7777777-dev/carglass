@@ -45,6 +45,12 @@ module.exports = async (req, res) => {
     if (b.action === 'logout') { L.clearLogin(res); return res.json({ ok: true }); }
     if (!L.isAuthed(req)) return res.status(401).json({ error: 'login' });
     if (b.action === 'me') return res.json({ ok: true });
+    if (b.action === 'live') {
+      await L.ensureTables(); const q = await L.db();
+      const rows = await q(`SELECT DISTINCT ON (COALESCE(sid, vid)) path, title, lang, country, dev, mobile FROM kg_pageviews
+        WHERE last_seen > now() - interval '100 seconds' AND ts > now() - interval '1 day' ORDER BY COALESCE(sid, vid), last_seen DESC`);
+      return res.json({ data: rows });
+    }
     if (b.action === 'stats') { await L.ensureTables(); const q = await L.db(); return res.json({ data: await stats(q, b) }); }
     return res.status(400).json({ error: '알 수 없는 요청' });
   } catch (e) {

@@ -51,7 +51,9 @@ module.exports = async (req, res) => {
     const title = b.ti ? String(b.ti).replace(/\s+/g, ' ').trim().slice(0, 80) : null;
     if (b.t === 'dur') {
       const vid = idv(b.vid), ms = Math.max(0, Math.min(3600000, parseInt(b.ms, 10) || 0));
-      if (vid && ms) { await ensureTables(); const q = await db(); await q(`UPDATE kg_pageviews SET dur_ms = GREATEST(COALESCE(dur_ms,0), $2) WHERE vid = $1 AND ts > now() - interval '1 day'`, [vid, ms]); }
+      // hb=1: 보고 있는 중(지금 접속 중 표시용) · gone=1: 화면을 닫거나 다른 앱으로 감
+      const seen = b.gone ? 'NULL' : (b.hb ? 'now()' : 'last_seen');
+      if (vid) { await ensureTables(); const q = await db(); await q(`UPDATE kg_pageviews SET dur_ms = GREATEST(COALESCE(dur_ms,0), $2), last_seen = ${seen} WHERE vid = $1 AND ts > now() - interval '1 day'`, [vid, ms]); }
       res.statusCode = 204; return res.end();
     }
     if (b.t === 'click') {
