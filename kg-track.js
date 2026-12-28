@@ -19,10 +19,13 @@
 
  /* 현재 보고 있는 화면 (메인 안에서 열린 화면은 /sub/번호 로 따로 셈) */
  var cur={p:location.pathname,ti:'',vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
- function dur(v){ var ms=v.ms+(v.at?Date.now()-v.at:0); if(ms-v.sent<1000)return; v.sent=ms; post({t:'dur',vid:v.vid,ms:Math.round(ms)}); }
+ function dur(v,gone){ var ms=v.ms+(v.at?Date.now()-v.at:0); if(!gone&&ms-v.sent<1000)return; v.sent=ms; var o={t:'dur',vid:v.vid,ms:Math.round(ms)}; if(gone)o.gone=1; post(o); }
+ /* 지금 접속 중: 화면을 보고 있는 동안 40초마다 '보는 중' 신호 */
+ function hb(){ if(document.visibilityState!=='visible')return; var ms=cur.ms+(cur.at?Date.now()-cur.at:0); post({t:'dur',vid:cur.vid,ms:Math.round(ms),hb:1}); }
+ setInterval(hb,40000);
  function pause(v){ if(v.at){ v.ms+=Date.now()-v.at; v.at=0; } }
- document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ pause(cur); dur(cur); } else { cur.at=Date.now(); } });
- window.addEventListener('pagehide',function(){ pause(cur); dur(cur); });
+ document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ pause(cur); dur(cur,1); } else { cur.at=Date.now(); hb(); } });
+ window.addEventListener('pagehide',function(){ pause(cur); dur(cur,1); });
  function lang(){ var l=(document.documentElement.getAttribute('lang')||'ko'); return /^(ko|en|zh-CN|zh-TW|vi|th|ja)$/.test(l)?l:'ko'; }
  function devType(){ var a=navigator.userAgent||'', tp=navigator.maxTouchPoints||0;
    if(/ipad|tablet|kindle|silk/i.test(a)||(/android/i.test(a)&&!/mobile/i.test(a))||(/macintosh/i.test(a)&&tp>0)) return 't';
@@ -42,7 +45,7 @@
      if(Date.now()-start<1500) return;
      var e=openSub(), key=e?e.id:'';
      if(key===last) return; last=key;
-     var prev=cur.p; pause(cur); dur(cur);
+     var prev=cur.p; pause(cur); dur(cur,1);
      var p=e?('/sub/'+(e.id.replace('subPage','')||'1')):'/', ti=e?subTitle(e):'';
      cur={p:p,ti:ti,vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
      post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,d:devType(),l:lang()});

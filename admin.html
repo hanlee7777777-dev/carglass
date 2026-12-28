@@ -129,6 +129,12 @@ table.pt td b{color:var(--navy)}
 .flow{display:flex;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid #f0f2f6;font-size:14px}.flow:last-child{border:0}.flow .fa{color:#c0392b;font-weight:800}.flow .fn{margin-left:auto;font-weight:800;color:var(--navy)}
 .vaLink{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--txt)}.vaIco{font-size:28px}.vaLink .grow{flex:1;font-size:15.5px}.vaArr{font-size:24px;color:var(--mut)}
 .vidLink{display:flex;align-items:center;gap:9px;background:linear-gradient(160deg,#fff,var(--cream));border:1px solid #efdcae;border-radius:14px;padding:11px 14px;margin:0 0 12px;text-decoration:none;color:var(--navy)}.vidLink span{font-size:20px}.vidLink b{font-size:15.5px;font-weight:800}.vidLink em{font-style:normal;font-size:12px;color:var(--mut);font-weight:600}.vidLink i{margin-left:auto;font-style:normal;font-size:22px;color:var(--mut)}
+.live{background:#fff;border:1.5px solid #cfe3d6;border-radius:18px;padding:14px 16px 12px;margin:0 0 12px}.live.on{border-color:#7cc79a}
+.lvh{display:flex;align-items:center;gap:9px;padding-bottom:10px}.lvh i{width:12px;height:12px;border-radius:50%;background:#b8c2cf;box-shadow:0 0 0 5px rgba(184,194,207,.18)}.live.on .lvh i{background:#22a85a;box-shadow:0 0 0 5px rgba(34,168,90,.16);animation:lvp 1.6s infinite}
+@keyframes lvp{50%{box-shadow:0 0 0 8px rgba(34,168,90,.05)}}
+.lvh b{font-size:17px;font-weight:800}.lvh em{margin-left:auto;font-style:normal;font-size:26px;font-weight:900;color:#1f8a4c}.live:not(.on) .lvh em{color:var(--mut)}
+.lvr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #eef1f5;font-size:15px}.lvr b{font-weight:800;white-space:nowrap}
+.lvf{border-top:1px solid #eef1f5;padding-top:10px;font-size:13px;color:var(--mut)}.lvs{margin:0 8px;color:#c8ced8}.lvz{border-top:1px solid #eef1f5;padding:12px 0 2px;font-size:14px;color:var(--mut)}.lvn{font-size:11.5px;color:#9aa3b2;margin-top:8px}
 .demo{background:#fff3cd;color:#7a5b00;font-size:12.5px;font-weight:700;text-align:center;padding:7px;border-bottom:1px solid #f0dc8f}
 </style>
 </head>
@@ -202,6 +208,19 @@ function cityKo(c){var raw=String(c||'').trim();if(!raw)return raw;if(/[가-힣]
   if(!v&&/(si|gun|gu|dong|eup)$/.test(k)){var k2=k.replace(/(si|gun|gu|dong|eup)$/,'');if(CITY[k2]){v=CITY[k2];suf=suf||k.slice(k2.length);}}
   if(!v)v=rr2ko(k);  // 사전에 없는 동네 이름은 영어 표기를 한글로 바꿔서 보여줌
   if(!v)return raw;var SF={gu:'구',gun:'군',eup:'읍',myeon:'면',dong:'동'};if(SF[suf]&&v.slice(-1)!==SF[suf])v+=SF[suf];return v;}
+var LIVE=null,liveT=null;
+function liveHtml(){
+  if(!LIVE)return '<div class="live"><div class="lvh"><i></i><b>지금 접속 중</b><em>…</em></div></div>';
+  var n=LIVE.length,LG={en:'영어','zh-CN':'중국어','zh-TW':'중국어 번체',vi:'베트남어',th:'태국어',ja:'일본어'},CN={KR:'한국',US:'미국',JP:'일본',CN:'중국',TW:'대만',HK:'홍콩',VN:'베트남',TH:'태국',PH:'필리핀',SG:'싱가포르',CA:'캐나다',AU:'호주',GB:'영국',DE:'독일',FR:'프랑스'};
+  var pg={},ct={},dv={m:0,t:0,p:0};
+  LIVE.forEach(function(r){var k=pname(r.path,r.title)+(r.lang&&r.lang!=='ko'&&LG[r.lang]?' ('+LG[r.lang]+')':'');pg[k]=(pg[k]||0)+1;if(r.country)ct[r.country]=(ct[r.country]||0)+1;var d=r.dev||(r.mobile?'m':'p');dv[d]=(dv[d]||0)+1;});
+  var rows=Object.keys(pg).sort(function(a,b){return pg[b]-pg[a];}).map(function(k){return '<div class="lvr"><span>'+esc(k)+'</span><b>'+pg[k]+'명</b></div>';}).join('');
+  var cs=Object.keys(ct).sort(function(a,b){return ct[b]-ct[a];}).map(function(k){return (CN[k]||k)+' '+ct[k];}).join(' · ');
+  var ds=[['휴대폰','m'],['태블릿','t'],['PC','p']].filter(function(x){return dv[x[1]];}).map(function(x){return x[0]+' '+dv[x[1]];}).join(' · ');
+  return '<div class="live'+(n?' on':'')+'"><div class="lvh"><i></i><b>지금 접속 중</b><em>'+n+'명</em></div>'+(n?rows+'<div class="lvf">'+(cs?esc(cs)+'<span class="lvs">|</span>':'')+ds+'</div>':'<div class="lvz">지금 보고 있는 사람이 없어요</div>')+'<div class="lvn">최근 1~2분 안에 화면을 보고 있던 방문자 · 30초마다 새로고침</div></div>';}
+function loadLive(){if(document.hidden)return;var pr=DEMO?Promise.resolve({data:[{path:'/',title:null,lang:'ko',country:'KR',dev:'m'},{path:'/price',title:'가격',lang:'ko',country:'KR',dev:'m'},{path:'/sub/6',title:'시공 사례',lang:'ja',country:'JP',dev:'m'},{path:'/faq',title:'자주 묻는 질문',lang:'en',country:'US',dev:'p'}]}):api('live');
+  pr.then(function(j){LIVE=j.data||[];var el=document.getElementById('live');if(el)el.innerHTML=liveHtml();}).catch(function(){});}
+function startLive(){if(liveT)return;loadLive();liveT=setInterval(loadLive,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)loadLive();});}
 function pct(a,b){return b?Math.round(a/b*100):0;}
 var PN={'/':'메인','/faq':'자주 묻는 질문','/price':'가격 안내','/store':'장비 스토어','/showcase':'상가·건물 유리복원','/trace':'복원 흔적 안내','/glass-welding':'유리 용접','/diy-repair-kit':'DIY 복원 키트','/tesla-model3':'테슬라 유리복원','/grandeur':'그랜저 사례','/benz':'벤츠 사례','/ferrari':'페라리 사례','/lexus':'렉서스 사례','/restoration':'복원 안내'};
 function pname(p,t){if(PN[p])return PN[p];if(/^\/sub\//.test(p))return (t||'메인 안 화면')+' (메인 안)';return t||p;}
@@ -223,10 +242,11 @@ function showLogin(msg){
   $('#lg').onclick=go;$('#pw').onkeydown=function(e){if(e.key==='Enter')go();};$('#pw').focus();
 }
 function main(){
-  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><a class="tbtn home" href="/" target="_blank" rel="noopener">🏠 홈</a><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><a class="vidLink" href="/admin-videos"><span>🎬</span><b>영상 모음</b><em>관리자 전용</em><i>›</i></a><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(function(){if(cur!=='day'&&cur!=='today')return '';var dd=cur==='day'?day:kst();return '<div class="dnav"><button id="dP">‹ 전날</button><b><span class="cal">📅</span>'+(+dd.slice(5,7))+'월 '+(+dd.slice(8))+'일 ('+dow(dd)+')</b><button id="dN"'+(dd>=kst()?' disabled':'')+'>다음날 ›</button></div>'+(cur==='day'?'<button class="back" id="dB">‹ 오늘로 돌아가기</button>':'');})()+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
+  $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><a class="tbtn home" href="/" target="_blank" rel="noopener">🏠 홈</a><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div id="live">'+liveHtml()+'</div><a class="vidLink" href="/admin-videos"><span>🎬</span><b>영상 모음</b><em>관리자 전용</em><i>›</i></a><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(function(){if(cur!=='day'&&cur!=='today')return '';var dd=cur==='day'?day:kst();return '<div class="dnav"><button id="dP">‹ 전날</button><b><span class="cal">📅</span>'+(+dd.slice(5,7))+'월 '+(+dd.slice(8))+'일 ('+dow(dd)+')</b><button id="dN"'+(dd>=kst()?' disabled':'')+'>다음날 ›</button></div>'+(cur==='day'?'<button class="back" id="dB">‹ 오늘로 돌아가기</button>':'');})()+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
   $('#lo').onclick=function(){api('logout').then(function(){showLogin();});};
   [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){cur=b.dataset.k;main();};});
   $('#vDaily').onclick=dailySheet;
+  startLive();
   $('#ins').onclick=install;
   var dd=cur==='day'?day:kst();if($('#dP'))$('#dP').onclick=function(){openDay(addDays(dd,-1));};if($('#dN'))$('#dN').onclick=function(){if(dd<kst())openDay(addDays(dd,1));};
   if($('#dB'))$('#dB').onclick=function(){openDay(kst());};
