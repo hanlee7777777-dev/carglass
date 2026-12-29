@@ -45,7 +45,7 @@ button{font-family:inherit;cursor:pointer}
 <body>
 <div id="gate">확인 중…</div>
 <div id="app" hidden>
-  <div class="top"><h1>영상 모음<small>관리자 전용 · 카글라스</small></h1><a class="tbtn" href="/admin">‹ 관리자</a></div>
+  <div class="top"><h1>영상 모음<small>관리자 전용 · 카글라스</small></h1><a class="tbtn" id="toAdm" href="/admin">‹ 관리자</a></div>
   <div class="sub"><h2 id="subT">영상 모음</h2></div>
   <div class="wrap" id="main"></div>
 </div>
@@ -65,7 +65,11 @@ var VIDEOS=[
     .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){if(!j||!j.ok)throw 0;$('#gate').remove();$('#app').hidden=false;route();})
     .catch(function(){location.replace('/admin');});
 
-  function route(){var m=location.hash.match(/^#v=([\w-]+)/),v=m&&VIDEOS.filter(function(x){return x.id===m[1];})[0];closeFs(false);if(v)detail(v);else list();window.scrollTo(0,0);}
+  /* 뒤로 가기: 영상 페이지 안에서 몇 번 이동했는지 기억 → '관리자' 버튼은 들어오기 전 관리자 화면(보던 위치)으로 돌아감 */
+  var lastD=0;function depth(){var st=history.state;if(!st||st.d==null){if(st&&st.vdFs)return lastD;try{history.replaceState({d:lastD+(started?1:0)},'');}catch(e){}st=history.state||{d:0};}lastD=st.d;return st.d;}
+  var started=false,fromAdm=/\/admin(\?|#|$)/.test(document.referrer.replace(location.origin,''));
+  $('#toAdm').addEventListener('click',function(e){if(!fromAdm)return;e.preventDefault();closeFs(false);history.go(-(depth()+1));});
+  function route(){depth();started=true;var m=location.hash.match(/^#v=([\w-]+)/),v=m&&VIDEOS.filter(function(x){return x.id===m[1];})[0];closeFs(false);if(v)detail(v);else list();window.scrollTo(0,0);}
   window.addEventListener('hashchange',route);
   function list(){$('#subT').textContent='영상 모음';
     $('#main').innerHTML=VIDEOS.length?'<div class="grid">'+VIDEOS.map(function(v){return '<a href="#v='+v.id+'"><img src="'+v.poster+'" alt="" loading="lazy">'+esc(v.title)+'</a>';}).join('')+'</div>':'<div class="empty">아직 영상이 없어요</div>';}

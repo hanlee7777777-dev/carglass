@@ -150,8 +150,27 @@ function kst(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
 function addDays(d,n){var t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}
 function fmtDur(ms){var s=Math.round((+ms||0)/1000);if(s<60)return s+'초';var m=Math.floor(s/60),r=s%60;return m+'분'+(r?' '+r+'초':'');}
 function dow(d){return '일월화수목금토'.charAt(new Date(d+'T00:00:00Z').getUTCDay());}
-function openDay(d){if(d>=kst()){cur='today';}else{cur='day';day=d;}main();window.scrollTo(0,0);}
-function sheet(html){var bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(bg);document.documentElement.style.overflow='hidden';bg.close=function(){bg.remove();document.documentElement.style.overflow='';};bg.addEventListener('click',function(e){if(e.target===bg)bg.close();});return bg;}
+function openDay(d,replace){if(d>=kst()){cur='today';}else{cur='day';day=d;}nav(replace);}
+/* 뒤로 가기: 기간·날짜를 주소(#)에 기록해서 뒤로 가기 하면 바로 전 화면·위치로 돌아감 */
+try{history.scrollRestoration='manual';}catch(e){}
+var SHEET=null,RESTORE=false;
+function hashFor(){return cur==='day'?'#d='+day:(cur==='today'?'':'#p='+cur);}
+function urlFor(){return location.pathname+location.search+hashFor();}
+function fromHash(){var h=location.hash,m;if((m=h.match(/^#d=(\d{4}-\d{2}-\d{2})$/))&&m[1]<kst()){cur='day';day=m[1];}else if((m=h.match(/^#p=(\w+)$/))&&P[m[1]]){cur=m[1];}else cur='today';}
+function nav(replace){saveY();try{history[replace?'replaceState':'pushState']({kg:1},'',urlFor());}catch(e){}RESTORE=false;main();window.scrollTo(0,0);}
+function yKey(){return 'kgAdmY'+location.hash;}
+function saveY(){try{sessionStorage.setItem(yKey(),String(Math.round(window.scrollY)));}catch(e){}}
+var yT=null;window.addEventListener('scroll',function(){if(SHEET)return;clearTimeout(yT);yT=setTimeout(saveY,200);},{passive:true});
+window.addEventListener('pagehide',saveY);
+function restoreY(){if(!RESTORE)return;RESTORE=false;var y=0;try{y=+sessionStorage.getItem(yKey())||0;}catch(e){}if(y)setTimeout(function(){window.scrollTo(0,y);},30);}
+window.addEventListener('popstate',function(){
+  if(SHEET){var b=SHEET;SHEET=null;b.remove();document.documentElement.style.overflow='';return;}
+  var c0=cur,d0=day;fromHash();if(c0===cur&&d0===day)return;RESTORE=true;main();});
+function sheet(html){var bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(bg);document.documentElement.style.overflow='hidden';
+  SHEET=bg;try{history.pushState({kg:1,sheet:1},'',location.href);}catch(e){}
+  bg.close=function(){if(SHEET===bg)history.back();else{bg.remove();document.documentElement.style.overflow='';}};   // 닫기 = 뒤로 가기와 같음
+  bg.drop=function(){SHEET=null;bg.remove();document.documentElement.style.overflow='';};                             // 다른 화면으로 넘어갈 때
+  bg.addEventListener('click',function(e){if(e.target===bg)bg.close();});return bg;}
 function dailySheet(){
   var t=kst(),end=addDays(t,1),start=addDays(t,-59);
   var bg=sheet('<div class="shd"><h3>📅 일별 방문자</h3><button id="vdX">닫기</button></div><p class="sub" style="margin:0 0 6px">최근 60일 · 날짜를 누르면 그날 분석을 볼 수 있어요</p><div id="vdList"><div class="empty">불러오는 중…</div></div>');
@@ -161,8 +180,8 @@ function dailySheet(){
     var mx=Math.max.apply(null,pts.map(function(p){return map[p]?map[p].visitors:0;}).concat([1]));
     var L=bg.querySelector('#vdList');if(!L)return;
     L.innerHTML=pts.map(function(p){var r=map[p]||{visitors:0,views:0},w=dow(p);return '<button type="button" class="vdRow" data-d="'+p+'"><span class="vdD'+(w==='일'?' sun':w==='토'?' sat':'')+'">'+(+p.slice(5,7))+'/'+(+p.slice(8))+' ('+w+')'+(p===t?'<em>오늘</em>':'')+'</span><span class="vdT"><i style="width:'+(r.visitors?Math.max(3,Math.round(r.visitors/mx*100)):0)+'%"></i></span><span class="vdN"><b>'+r.visitors+'</b>명 · '+r.views+'회</span></button>';}).join('');
-    [].forEach.call(L.querySelectorAll('.vdRow'),function(b){b.onclick=function(){bg.close();openDay(b.dataset.d);};});
-  }).catch(function(e){if(e.status===401){bg.close();return showLogin();}var L=bg.querySelector('#vdList');if(L)L.innerHTML='<div class="empty">불러오지 못했어요</div>';});
+    [].forEach.call(L.querySelectorAll('.vdRow'),function(b){b.onclick=function(){bg.drop();openDay(b.dataset.d,true);};});
+  }).catch(function(e){if(e.status===401){bg.drop();return showLogin();}var L=bg.querySelector('#vdList');if(L)L.innerHTML='<div class="empty">불러오지 못했어요</div>';});
 }
 function isApp(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}}
 var deferred=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
@@ -244,7 +263,7 @@ function showLogin(msg){
 function main(){
   $('#app').innerHTML=(DEMO?'<div class="demo">샘플 화면입니다 · 숫자는 예시예요</div>':'')+'<div class="top"><h1>방문자 분석<small>car700.co.kr · 카글라스</small></h1><button class="inst" id="ins"'+(isApp()?' style="display:none"':'')+'>📲 바탕화면</button><a class="tbtn home" href="/" target="_blank" rel="noopener">🏠 홈</a><button class="tbtn" id="lo">로그아웃</button></div><div class="wrap"><div id="live">'+liveHtml()+'</div><a class="vidLink" href="/admin-videos"><span>🎬</span><b>영상 모음</b><em>관리자 전용</em><i>›</i></a><div class="seg" id="seg">'+Object.keys(P).map(function(k){return '<button data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+P[k][0]+'</button>';}).join('')+'</div>'+(function(){if(cur!=='day'&&cur!=='today')return '';var dd=cur==='day'?day:kst();return '<div class="dnav"><button id="dP">‹ 전날</button><b><span class="cal">📅</span>'+(+dd.slice(5,7))+'월 '+(+dd.slice(8))+'일 ('+dow(dd)+')</b><button id="dN"'+(dd>=kst()?' disabled':'')+'>다음날 ›</button></div>'+(cur==='day'?'<button class="back" id="dB">‹ 오늘로 돌아가기</button>':'');})()+'<div class="range" id="rg"></div><div class="sect"><h2>🌐 홈페이지 방문자</h2><button class="dbtn" id="vDaily">📅 일별 방문자 ›</button></div><div id="body"><div class="card empty">불러오는 중…</div></div></div>';
   $('#lo').onclick=function(){api('logout').then(function(){showLogin();});};
-  [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){cur=b.dataset.k;main();};});
+  [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){if(cur===b.dataset.k)return;cur=b.dataset.k;nav();};});
   $('#vDaily').onclick=dailySheet;
   startLive();
   $('#ins').onclick=install;
@@ -313,6 +332,7 @@ function render(d,r){
   h+=hb('언어별 조회',d.langs,function(r){return LGN[r.k]||r.k;});
   h+='<a class="card vaLink" href="https://vercel.com/kaglass/carglass/analytics?environment=all" target="_blank" rel="noopener"><span class="vaIco">📈</span><span class="grow"><b>Vercel 방문자 분석</b><br><span class="sub">더 자세한 분석 (Vercel 로그인 필요)</span></span><span class="vaArr">›</span></a>';
   $('#body').innerHTML=h;
+  restoreY();
   if($('#hourBox'))drawHours();
   [].forEach.call(document.querySelectorAll('#body .bars .b[data-d]'),function(b){b.onclick=function(){openDay(b.dataset.d);};});
 }
@@ -330,7 +350,7 @@ function demoData(b){
     clickPages:[{path:'/',k:'tel',n:k(30)},{path:'/',k:'kakao',n:k(12)},{path:'/',k:'form_sms',n:k(6)},{path:'/faq',k:'tel',n:k(9)},{path:'/faq',k:'form_kakao',n:k(7)},{path:'/price',k:'tel',n:k(6)},{path:'/price',k:'sms',n:k(5)},{path:'/lexus',k:'kakao',n:k(4)},{path:'/tesla-model3',k:'tel',n:k(3)}],
     entries:[{path:'/',n:k(380)},{path:'/faq',n:k(70)},{path:'/price',n:k(55)},{path:'/tesla-model3',n:k(40)},{path:'/lexus',n:k(28)}]}};
 }
-if(DEMO)main();else api('me').then(main).catch(function(){showLogin();});
+fromHash();RESTORE=true;if(DEMO)main();else api('me').then(main).catch(function(){showLogin();});
 })();
 </script>
 </body>
