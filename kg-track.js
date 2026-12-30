@@ -13,24 +13,28 @@
  var t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10), u=false;
  try{ u=localStorage.getItem('kgVisitDay')!==t; if(u)localStorage.setItem('kgVisitDay',t); }catch(e){ u=false; }
  function rid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+ var did=''; try{ did=localStorage.getItem('kgDid')||''; if(!/^[a-z0-9]{6,24}$/.test(did)){ did=rid(); localStorage.setItem('kgDid',did); } }catch(e){ did=''; }  /* 기기(브라우저) 구분용 무작위 번호 · 개인정보 아님 */
  var sid=''; try{ sid=sessionStorage.getItem('kgSid')||''; if(!sid){ sid=rid(); sessionStorage.setItem('kgSid',sid); } }catch(e){ sid=rid(); }
  function post(o){ var d=JSON.stringify(o); try{ if(navigator.sendBeacon&&navigator.sendBeacon('/api/track',new Blob([d],{type:'text/plain'})))return; }catch(e){} try{ fetch('/api/track',{method:'POST',body:d,keepalive:true,headers:{'Content-Type':'text/plain'}}); }catch(e){} }
  var src=(location.search.match(/[?&]src=([\w-]{1,30})/)||[])[1]||'';
 
  /* 현재 보고 있는 화면 (메인 안에서 열린 화면은 /sub/번호 로 따로 셈) */
  var cur={p:location.pathname,ti:'',vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
- function dur(v,gone){ var ms=v.ms+(v.at?Date.now()-v.at:0); if(!gone&&ms-v.sent<1000)return; v.sent=ms; var o={t:'dur',vid:v.vid,ms:Math.round(ms)}; if(gone)o.gone=1; post(o); }
- /* 지금 접속 중: 화면을 보고 있는 동안 40초마다 '보는 중' 신호 */
- function hb(){ if(document.visibilityState!=='visible')return; var ms=cur.ms+(cur.at?Date.now()-cur.at:0); post({t:'dur',vid:cur.vid,ms:Math.round(ms),hb:1}); }
- setInterval(hb,40000);
+ function dur(v,gone){ var ms=v.ms+(v.at?Date.now()-v.at:0); if(!gone&&ms-v.sent<1000)return; v.sent=ms; var o={t:'dur',vid:v.vid,ms:Math.round(ms),did:did,sid:sid}; if(gone)o.gone=1; post(o); }
+ /* 지금 접속 중: 화면을 보고 있는 동안 30초마다 '보는 중' 신호 (100초 동안 소식 없으면 나간 사람으로 처리됨) */
+ function hb(){ if(document.visibilityState!=='visible')return; var ms=cur.ms+(cur.at?Date.now()-cur.at:0); post({t:'hb',vid:cur.vid,ms:Math.round(ms),did:did,sid:sid,p:cur.p,ti:cur.ti,d:devType(),l:lang()}); }
+ setInterval(hb,30000);
+ /* 사이트 안 다른 페이지로 넘어가는 중이면 '나감' 신호를 보내지 않음 */
+ var navAt=0; document.addEventListener('click',function(ev){ var a=ev.target.closest&&ev.target.closest('a[href]'); if(!a)return; try{ var u=new URL(a.href,location.href); if(u.origin===location.origin&&/^https?:$/.test(u.protocol)&&!/^\/(admin|api)/.test(u.pathname)&&(u.pathname!==location.pathname||u.search!==location.search)&&a.target!=='_blank')navAt=Date.now(); }catch(e){} },true);
+ function leaving(){ return Date.now()-navAt>3000; }
  function pause(v){ if(v.at){ v.ms+=Date.now()-v.at; v.at=0; } }
- document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ pause(cur); dur(cur,1); } else { cur.at=Date.now(); hb(); } });
- window.addEventListener('pagehide',function(){ pause(cur); dur(cur,1); });
+ document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'){ pause(cur); dur(cur,leaving()); } else { cur.at=Date.now(); hb(); } });
+ window.addEventListener('pagehide',function(){ pause(cur); dur(cur,leaving()); });
  function lang(){ var l=(document.documentElement.getAttribute('lang')||'ko'); return /^(ko|en|zh-CN|zh-TW|vi|th|ja)$/.test(l)?l:'ko'; }
  function devType(){ var a=navigator.userAgent||'', tp=navigator.maxTouchPoints||0;
    if(/ipad|tablet|kindle|silk/i.test(a)||(/android/i.test(a)&&!/mobile/i.test(a))||(/macintosh/i.test(a)&&tp>0)) return 't';
    if(/mobi|iphone|ipod|android/i.test(a)) return 'm'; return 'p'; }
- function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,d:devType(),l:lang()}; if(src)o.s=src; post(o); }
+ function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang()}; if(src)o.s=src; post(o); }
 
  /* 메인(/)에서 안쪽 화면을 열고 닫을 때 */
  function subTitle(el){
@@ -45,10 +49,10 @@
      if(Date.now()-start<1500) return;
      var e=openSub(), key=e?e.id:'';
      if(key===last) return; last=key;
-     var prev=cur.p; pause(cur); dur(cur,1);
+     var prev=cur.p; pause(cur); dur(cur);  /* 메인 안에서 화면만 바뀐 것 → 나감 아님 */
      var p=e?('/sub/'+(e.id.replace('subPage','')||'1')):'/', ti=e?subTitle(e):'';
      cur={p:p,ti:ti,vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
-     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,d:devType(),l:lang()});
+     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang()});
    },700);
  }
 
