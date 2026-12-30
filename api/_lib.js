@@ -62,6 +62,8 @@ async function ensureTables() {
   await q(`CREATE INDEX IF NOT EXISTS kg_pageviews_vid ON kg_pageviews(vid)`);
   await q(`CREATE TABLE IF NOT EXISTS kg_clicks (id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Seoul')::date, path TEXT, title TEXT, kind TEXT NOT NULL, sid TEXT)`);
   await q(`CREATE INDEX IF NOT EXISTS kg_clicks_day ON kg_clicks(day)`);
+  // 지금 접속 중: 기기(브라우저)마다 한 줄 · 나간 시각(left_at) 기록 · 10분 지나면 지움 · IP 저장 안 함
+  await q(`CREATE TABLE IF NOT EXISTS kg_live (did TEXT PRIMARY KEY, vid TEXT, path TEXT, title TEXT, lang TEXT, country TEXT, dev TEXT, last_seen TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`);
   _ready = true;
 }
 
