@@ -62,7 +62,7 @@ module.exports = async (req, res) => {
       if (!did || !vid) return;
       await q(`INSERT INTO kg_live(did, vid, path, title, lang, country, dev, rv, last_seen, left_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8, now(), NULL)
         ON CONFLICT (did) DO UPDATE SET vid = $2, path = $3, title = $4, lang = $5, country = COALESCE($6, kg_live.country), dev = $7, rv = COALESCE($8, kg_live.rv), last_seen = now(), left_at = NULL`, [did, vid, path, title, lang, country, dev, rv]);
-      if (Math.random() < 0.05) await q(`DELETE FROM kg_live WHERE COALESCE(left_at, last_seen) < now() - interval '10 minutes'`);
+      if (Math.random() < 0.05) await q(`DELETE FROM kg_live WHERE COALESCE(left_at, last_seen) < now() - interval '30 minutes'`);
     };
     if (b.t === 'dur' || b.t === 'hb') {
       const vid = idv(b.vid), ms = Math.max(0, Math.min(3600000, parseInt(b.ms, 10) || 0));
