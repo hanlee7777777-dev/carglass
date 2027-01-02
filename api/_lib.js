@@ -64,6 +64,7 @@ async function ensureTables() {
   await q(`CREATE INDEX IF NOT EXISTS kg_clicks_day ON kg_clicks(day)`);
   // 지금 접속 중: 기기(브라우저)마다 한 줄 · 나간 시각(left_at) 기록 · 10분 지나면 지움 · IP 저장 안 함
   await q(`CREATE TABLE IF NOT EXISTS kg_live (did TEXT PRIMARY KEY, vid TEXT, path TEXT, title TEXT, lang TEXT, country TEXT, dev TEXT, last_seen TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`);
+  await q(`ALTER TABLE kg_live ADD COLUMN IF NOT EXISTS rv SMALLINT`);  // 0=처음, 1=전에 왔던 사람, 2=오늘 다시 온 사람
   _ready = true;
 }
 

@@ -56,11 +56,12 @@ module.exports = async (req, res) => {
     const lang = ['ko', 'en', 'zh-CN', 'zh-TW', 'vi', 'th', 'ja'].includes(String(b.l)) ? String(b.l) : 'ko';
     const country = (String(req.headers['x-vercel-ip-country'] || '').toUpperCase().match(/^[A-Z]{2}$/) || [null])[0];
     const did = idv(b.did) || idv(b.sid);
+    const rv = [0, 1, 2].includes(b.rv) ? b.rv : null;  // 0·1·2일 때만 저장
     // 지금 접속 중 표에 '보는 중'으로 기록 (나갔다가 다시 오면 나간 시각을 지우고 접속 중으로 되돌림)
     const live = async (q, vid, path) => {
       if (!did || !vid) return;
-      await q(`INSERT INTO kg_live(did, vid, path, title, lang, country, dev, last_seen, left_at) VALUES($1,$2,$3,$4,$5,$6,$7, now(), NULL)
-        ON CONFLICT (did) DO UPDATE SET vid = $2, path = $3, title = $4, lang = $5, country = COALESCE($6, kg_live.country), dev = $7, last_seen = now(), left_at = NULL`, [did, vid, path, title, lang, country, dev]);
+      await q(`INSERT INTO kg_live(did, vid, path, title, lang, country, dev, rv, last_seen, left_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8, now(), NULL)
+        ON CONFLICT (did) DO UPDATE SET vid = $2, path = $3, title = $4, lang = $5, country = COALESCE($6, kg_live.country), dev = $7, rv = COALESCE($8, kg_live.rv), last_seen = now(), left_at = NULL`, [did, vid, path, title, lang, country, dev, rv]);
       if (Math.random() < 0.05) await q(`DELETE FROM kg_live WHERE COALESCE(left_at, last_seen) < now() - interval '10 minutes'`);
     };
     if (b.t === 'dur' || b.t === 'hb') {

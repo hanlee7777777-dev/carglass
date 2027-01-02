@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
       await L.ensureTables(); const q = await L.db();
       await q(`DELETE FROM kg_live WHERE COALESCE(left_at, last_seen) < now() - interval '10 minutes'`);
       // 접속 중 = 나감 신호 없고 100초 안에 소식 있음 · 방금 나감 = 나간 지 5분 안 (신호 없이 100초 지나면 마지막 소식 시각에 나간 것으로)
-      const rows = await q(`SELECT path, title, lang, country, dev,
+      const rows = await q(`SELECT path, title, lang, country, dev, rv,
           (left_at IS NULL AND last_seen > now() - interval '100 seconds') AS here,
           EXTRACT(EPOCH FROM now() - COALESCE(left_at, last_seen))::int AS ago
         FROM kg_live WHERE COALESCE(left_at, last_seen) > now() - interval '5 minutes' OR (left_at IS NULL AND last_seen > now() - interval '100 seconds')
