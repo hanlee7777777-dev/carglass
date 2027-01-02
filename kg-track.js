@@ -11,6 +11,8 @@
    if(location.pathname==='/'||location.pathname==='/index.html'){ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put); else put(); } })(); }catch(e){}
  try{ if(localStorage.getItem('kgAdmDevice')==='1')return; }catch(e){}
  var t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10), u=false;
+ /* 재방문 구분 rv: 0=처음 온 사람, 1=전에 왔던 사람, 2=오늘 다시 온 사람 — 접속을 시작할 때 한 번만 정하고, 페이지를 옮겨도 그대로 */
+ var rv=null; try{ var sr=sessionStorage.getItem('kgRv'); if(/^[012]$/.test(sr||'')) rv=+sr; else { var pd=localStorage.getItem('kgVisitDay'); rv=!pd?0:(pd!==t?1:2); sessionStorage.setItem('kgRv',String(rv)); } }catch(e){ rv=null; }
  try{ u=localStorage.getItem('kgVisitDay')!==t; if(u)localStorage.setItem('kgVisitDay',t); }catch(e){ u=false; }
  function rid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
  var did=''; try{ did=localStorage.getItem('kgDid')||''; if(!/^[a-z0-9]{6,24}$/.test(did)){ did=rid(); localStorage.setItem('kgDid',did); } }catch(e){ did=''; }  /* 기기(브라우저) 구분용 무작위 번호 · 개인정보 아님 */
@@ -22,7 +24,7 @@
  var cur={p:location.pathname,ti:'',vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
  function dur(v,gone){ var ms=v.ms+(v.at?Date.now()-v.at:0); if(!gone&&ms-v.sent<1000)return; v.sent=ms; var o={t:'dur',vid:v.vid,ms:Math.round(ms),did:did,sid:sid}; if(gone)o.gone=1; post(o); }
  /* 지금 접속 중: 화면을 보고 있는 동안 30초마다 '보는 중' 신호 (100초 동안 소식 없으면 나간 사람으로 처리됨) */
- function hb(){ if(document.visibilityState!=='visible')return; var ms=cur.ms+(cur.at?Date.now()-cur.at:0); post({t:'hb',vid:cur.vid,ms:Math.round(ms),did:did,sid:sid,p:cur.p,ti:cur.ti,d:devType(),l:lang()}); }
+ function hb(){ if(document.visibilityState!=='visible')return; var ms=cur.ms+(cur.at?Date.now()-cur.at:0); post({t:'hb',vid:cur.vid,ms:Math.round(ms),did:did,sid:sid,p:cur.p,ti:cur.ti,d:devType(),l:lang(),rv:rv}); }
  setInterval(hb,30000);
  /* 사이트 안 다른 페이지로 넘어가는 중이면 '나감' 신호를 보내지 않음 */
  var navAt=0; document.addEventListener('click',function(ev){ var a=ev.target.closest&&ev.target.closest('a[href]'); if(!a)return; try{ var u=new URL(a.href,location.href); if(u.origin===location.origin&&/^https?:$/.test(u.protocol)&&!/^\/(admin|api)/.test(u.pathname)&&(u.pathname!==location.pathname||u.search!==location.search)&&a.target!=='_blank')navAt=Date.now(); }catch(e){} },true);
@@ -34,7 +36,7 @@
  function devType(){ var a=navigator.userAgent||'', tp=navigator.maxTouchPoints||0;
    if(/ipad|tablet|kindle|silk/i.test(a)||(/android/i.test(a)&&!/mobile/i.test(a))||(/macintosh/i.test(a)&&tp>0)) return 't';
    if(/mobi|iphone|ipod|android/i.test(a)) return 'm'; return 'p'; }
- function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang()}; if(src)o.s=src; post(o); }
+ function first(){ var o={p:location.pathname,r:document.referrer||'',u:u,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang(),rv:rv}; if(src)o.s=src; post(o); }
 
  /* 메인(/)에서 안쪽 화면을 열고 닫을 때 */
  function subTitle(el){
@@ -52,7 +54,7 @@
      var prev=cur.p; pause(cur); dur(cur);  /* 메인 안에서 화면만 바뀐 것 → 나감 아님 */
      var p=e?('/sub/'+(e.id.replace('subPage','')||'1')):'/', ti=e?subTitle(e):'';
      cur={p:p,ti:ti,vid:rid(),ms:0,at:document.visibilityState==='visible'?Date.now():0,sent:0};
-     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang()});
+     post({p:p,ti:ti,i:1,pv:prev,u:false,vid:cur.vid,sid:sid,did:did,d:devType(),l:lang(),rv:rv});
    },700);
  }
 
